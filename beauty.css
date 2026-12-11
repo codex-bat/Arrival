@@ -1,0 +1,490 @@
+/* Oxanium ExtraBold (SIL OFL 1.1, see fonts/OFL-Oxanium.txt). Used for the numerals only. */
+@font-face {
+    font-family: 'Oxanium';
+    font-weight: 800;
+    font-style: normal;
+    font-display: block;
+    src: url('fonts/oxanium-800.woff2') format('woff2');
+}
+
+:root {
+    /* legacy vars kept for safety */
+    --rim: #78b4ff;
+    --rim-dim: rgba(120, 180, 255, .38);
+    --panel: rgba(8, 3, 4, .86);
+
+    /* monochrome theme (mirrors the site-wide stylesheet) */
+    --line: #3a3a3a;
+    --line-hi: #6a6a6a;
+    --line-active: #888;
+    --surface: #0c0c0c;
+    --surface-2: #1c1c1c;
+    --surface-3: #2a2a2a;
+    --fg: #cfcfcf;
+    --fg-hi: #ffffff;
+    --dim: #9b9094;
+
+    --font: 'Courier New', Courier, monospace;
+    --font-num: 'Oxanium', 'Courier New', monospace;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background: #060203;
+    color: #fff;
+    font-family: var(--font);
+    overflow: hidden;
+}
+
+button {
+    font: inherit;
+}
+
+/* shown only if WebGL is unavailable */
+body.nogl {
+    background:
+        radial-gradient(60% 50% at 25% 30%, #3a0509 0, transparent 70%),
+        radial-gradient(55% 55% at 78% 72%, #4a070c 0, transparent 70%),
+        #060203;
+}
+
+/* ---------- background ---------- */
+#bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: blur(6px);
+    transform: scale(1.04);
+}
+
+.grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .14;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+}
+
+/* ---------- vertical edge line: desktop only, extends the badge down the left edge ---------- */
+@media (min-width: 641px) {
+    body::before {
+        content: "";
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--line);
+        pointer-events: none;
+        z-index: 1;
+    }
+}
+
+/* ---------- name badge ---------- */
+.badge {
+    --cut: 16px;
+    --rim-w: 1px;
+    /* Δ compensates for the inset so the diagonal rim is the same 1px as the flat sides.
+       Δ ≈ 0.586 × rim_w, rounded to 0.6px for the default 1px rim. */
+    --cut-adjust: 0.6px;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    padding:
+        calc(.9rem + env(safe-area-inset-top, 0px)) calc(var(--cut) + 1.1rem) .9rem calc(1.3rem + env(safe-area-inset-left, 0px));
+    color: var(--fg);
+    text-decoration: none;
+    font-size: clamp(.86rem, 1.9vw, 1.02rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--line);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+    -webkit-user-drag: none;
+    transition: background .12s linear, color .12s linear;
+}
+
+/* inner panel: 1px rim on the left, right, bottom, and diagonal.
+   (no rim on top — the badge sits flush with the viewport top) */
+.badge::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--rim-w) var(--rim-w) var(--rim-w);
+    background: var(--surface);
+    clip-path: polygon(0 0,
+            100% 0,
+            100% calc(100% - var(--cut) + var(--cut-adjust)),
+            calc(100% - var(--cut) + var(--cut-adjust)) 100%,
+            0 100%);
+    transition: background .12s linear;
+}
+
+.badge>* {
+    position: relative;
+    z-index: 1;
+}
+
+.badge:hover,
+.badge:focus-visible {
+    background: var(--line-hi);
+    color: var(--fg-hi);
+    outline: none;
+}
+
+.badge:hover::before,
+.badge:focus-visible::before {
+    background: #171717;
+}
+
+.badge:active {
+    background: var(--line-active);
+}
+
+.badge:active::before {
+    background: var(--surface-2);
+}
+
+/* ---------- stage: numeral and message share one cell ---------- */
+.stage {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+}
+
+.stage>* {
+    grid-area: 1 / 1;
+}
+
+#numeral {
+    width: min(92vw, 880px);
+    height: auto;
+    overflow: visible;
+    transition: opacity .5s ease, filter .5s ease;
+    /* monochrome rim by default … */
+    --rA1: #e2e9f4;
+    --rA2: #8b94a3;
+    --rA3: #ffffff;
+    --rA4: #b6bfcc;
+    --rA5: #6d7683;
+    --rA6: #e2e9f4;
+    --rB1: #ffffff;
+    --rB2: #a7b0be;
+    --rB3: #7b8492;
+    --rB4: #e2e9f4;
+    --rB5: #96a0ae;
+    --rB6: #ffffff;
+}
+
+/* …and full colour only on the zero day */
+#numeral.is-zero {
+    --rA1: #78c8ff;
+    --rA2: #9b5cff;
+    --rA3: #1de9ff;
+    --rA4: #3dff9c;
+    --rA5: #ff3a5c;
+    --rA6: #78c8ff;
+    --rB1: #1de9ff;
+    --rB2: #3dff9c;
+    --rB3: #ff4060;
+    --rB4: #78c8ff;
+    --rB5: #a060ff;
+    --rB6: #1de9ff;
+}
+
+/* the message day: the "0" fades way back and goes soft behind the text */
+#numeral.is-dim {
+    opacity: .07;
+    filter: blur(2.5px);
+}
+
+.digits {
+    font-family: var(--font-num);
+    font-weight: 800;
+    font-size: 560px;
+}
+
+.halo {
+    opacity: .5;
+}
+
+.message {
+    max-width: 34rem;
+    margin: 0;
+    text-align: center;
+    font-size: clamp(1.7rem, 5.4vw, 3.1rem);
+    line-height: 1.35;
+    letter-spacing: .04em;
+    text-shadow: 0 0 4px rgba(255, 255, 255, .35), 0 0 18px rgba(255, 255, 255, .28);
+}
+
+/* ---------- day picker: pinned to the bottom edge ---------- */
+.dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .3rem;
+    pointer-events: none;
+}
+
+.dock>* {
+    pointer-events: auto;
+}
+
+.tabs {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    max-width: 94vw;
+}
+
+.tabrow {
+    display: flex;
+    align-items: center;
+}
+
+.tab {
+    position: relative;
+    flex: none;
+    width: 22px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.tab::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .28);
+    transition: background .2s, scale .2s, box-shadow .2s;
+}
+
+.tab.is-msg::before {
+    border-radius: 1px;
+    rotate: 45deg;
+}
+
+.tab:hover::before {
+    background: rgba(255, 255, 255, .65);
+}
+
+.tab[aria-selected="true"]::before {
+    background: #fff;
+    scale: 1.5;
+    box-shadow: 0 0 8px rgba(255, 255, 255, .5);
+}
+
+.arrow {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, .45);
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: color .2s, background .2s, opacity .2s;
+}
+
+.arrow svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate .2s;
+}
+
+.arrow:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, .08);
+}
+
+.arrow.prev:hover:not(:disabled) svg {
+    translate: -2px 0;
+}
+
+.arrow.next:hover:not(:disabled) svg {
+    translate: 2px 0;
+}
+
+.arrow:disabled {
+    opacity: .18;
+    cursor: default;
+}
+
+.tab:focus-visible,
+.arrow:focus-visible,
+#debug button:focus-visible {
+    outline: 1px solid #fff;
+    outline-offset: 2px;
+}
+
+.tab:focus-visible {
+    outline-offset: -4px;
+    border-radius: 50%;
+}
+
+.caption {
+    margin: 0;
+    font-size: .72rem;
+    letter-spacing: .28em;
+    color: var(--dim);
+}
+
+/* ---------- test panel (monochrome, chamfered) ---------- */
+#debug {
+    --cut: 14px;
+    --cut-adjust: 0.6px;
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 20;
+    width: min(300px, calc(100vw - 28px));
+    padding: .7rem;
+    font-family: var(--font);
+    font-size: .72rem;
+    color: var(--fg);
+    background: var(--line);
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+}
+
+#debug::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    background: var(--surface);
+    clip-path: polygon(calc(var(--cut) - var(--cut-adjust)) 0,
+            100% 0,
+            100% 100%,
+            0 100%,
+            0 calc(var(--cut) - var(--cut-adjust)));
+    z-index: -1;
+}
+
+#dbgread {
+    position: relative;
+    margin: 0 0 .65rem;
+    line-height: 1.5;
+    color: var(--fg);
+    white-space: pre;
+    font: inherit;
+}
+
+.dbgbtns {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .35rem;
+}
+
+#debug button {
+    position: relative;
+    padding: .4rem .3rem;
+    font: inherit;
+    font-size: .72rem;
+    color: var(--fg);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background .12s linear, border-color .12s linear, color .12s linear, transform .06s linear;
+}
+
+#debug button:hover {
+    background: var(--surface-3);
+    border-color: var(--line-hi);
+    color: var(--fg-hi);
+}
+
+#debug button:active {
+    background: #333;
+    border-color: var(--line-active);
+    transform: scale(0.96);
+}
+
+#debug button:focus-visible {
+    outline: 2px solid #aaaaaa;
+    outline-offset: 2px;
+}
+
+/* ---------- mobile: badge moves to the bottom-right, cut mirrors to top-left ---------- */
+@media (max-width: 640px) {
+    .badge {
+        --cut: 22px;
+        --rim-w: 1px;
+
+        top: auto;
+        left: auto;
+        right: calc(14px + env(safe-area-inset-right, 0px));
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        padding: 1rem 1.3rem 1rem calc(var(--cut) + 1.1rem);
+        font-size: clamp(1rem, 3.6vw, 1.12rem);
+        font-weight: 700;
+        letter-spacing: .3em;
+        /* mirror: cut the top-left instead of the bottom-right */
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+    }
+
+    /* inner panel: uniform 1px rim on all four sides + diagonal */
+    .badge::before {
+        inset: var(--rim-w);
+        clip-path: polygon(calc(var(--cut) - var(--cut-adjust)) 0,
+                100% 0,
+                100% 100%,
+                0 100%,
+                0 calc(var(--cut) - var(--cut-adjust)));
+    }
+
+    /* lift the picker clear of the mobile badge */
+    .dock {
+        bottom: max(90px, calc(env(safe-area-inset-bottom, 0px) + 80px));
+    }
+}
