@@ -483,8 +483,21 @@ body.nogl {
                 0 calc(var(--cut) - var(--cut-adjust)));
     }
 
-    /* lift the picker clear of the mobile badge */
+    /* push the numeral up by reserving space at the bottom of the stage */
+    .stage {
+        padding: 1rem 1rem 140px;
+    }
+
+    /* lift the day picker clear of the mobile badge and above the numeral's old centre */
     .dock {
-        bottom: max(90px, calc(env(safe-area-inset-bottom, 0px) + 80px));
+        bottom: max(150px, calc(env(safe-area-inset-bottom, 0px) + 140px));
+    }
+
+    /* move the debug panel to the top-left so it never covers the bottom-right badge */
+    #debug {
+        top: calc(14px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        right: auto;
+        left: 14px;
     }
 }
