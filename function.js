@@ -15,7 +15,7 @@
         // hours into the "0" day (Dec 21) before the message takes over.
         // 11 = 11:00 AM on Dec 21. Days still flip at midnight; only the
         // "0" → message swap is moved off the day boundary.
-        ZERO_HOURS: 11,
+        ZERO_HOURS: 10.45,
         BG_SAT_START: .35,         // background saturation on day 1; ramps to 1 by the zero day
         MESSAGE: `Finally we're reunited!.\nI'm glad you're here again.`,
     };
